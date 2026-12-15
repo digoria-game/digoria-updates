@@ -1,0 +1,9 @@
+{
+  "version": "3.18",
+  "versionCode": 454,
+  "tag": "v3.18",
+  "channel": "stable",
+  "summary": "• Обе карьеры сохраняются на сервере. Войдите в аккаунт на другом телефоне и продолжайте игру. При регистрации из гостевого профиля можно скопировать свой прогресс.",
+  "apkUrl": "https://digoria-game.github.io/digoria-updates/releases/v3.18/Digoria-3.18.apk",
+  "sha256": "ee61c4172e4d4ea51bba9f6b5d9c4d3b8ab5891e71aaa0bb152aacbc30d04bb7"
+}

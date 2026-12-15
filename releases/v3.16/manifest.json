@@ -1,0 +1,9 @@
+{
+  "version": "3.16",
+  "versionCode": 451,
+  "tag": "v3.16",
+  "channel": "stable",
+  "summary": "Игра проверяет обновления при запуске. Перед установкой можно прочитать список изменений и выбрать «Обновить» или «Позже». Без интернета можно играть как обычно.",
+  "apkUrl": "https://digoria-game.github.io/digoria-updates/releases/v3.16/Glubina-3.16.apk",
+  "sha256": "7c99ca126cd8e8895a13f35caf4bc53335452c438ab3c02282287fd9518c3097"
+}
