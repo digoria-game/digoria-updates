@@ -46,6 +46,17 @@ def verify(file, obj):
     require(hashlib.sha256(file.read_bytes()).hexdigest() == obj["sha256"], f"Wrong SHA-256: {file}")
 
 
+def changelog(manifests):
+    """Render the public history solely from published summaries, newest stable first on ties."""
+    ordered = sorted(manifests, key=lambda m: (m["versionCode"], m["channel"] == "stable"), reverse=True)
+    sections = ["# История обновлений Digoria"]
+    for meta in ordered:
+        tag = meta["tag"]
+        sections.append(f"## [{tag}](releases/{tag}/release.md)")
+        sections.append(meta["summary"])
+    return ("\n\n".join(sections) + "\n").encode("utf-8")
+
+
 def exports(root):
     """Allow a staged cutover. The first deployment also works on the previous flat tree."""
     result = {}
@@ -64,18 +75,25 @@ def exports(root):
             require(tag == folder.name, f"Tag mismatch: {folder}")
             name = OLD_LINKS.get(tag, "Digoria-"+meta["version"]+".apk")
             apk = folder / name
-            require(set(folder.iterdir()) == {index,apk}, f"Unexpected files: {folder}")
+            notes = regular(folder / "release.md")
+            require(notes.read_bytes() == (meta["summary"] + "\n").encode("utf-8"),
+                    f"Release notes differ from summary: {tag}")
+            require(set(folder.iterdir()) == {index,apk,notes}, f"Unexpected files: {folder}")
             require(meta["apkUrl"] == BASE+"/"+apk.relative_to(root).as_posix(), f"Wrong apkUrl: {tag}")
             identity = meta["channel"], meta["versionCode"]
             require(identity not in seen, f"Duplicate versionCode: {tag}")
             seen.add(identity)
             verify(apk,meta)
             archived[tag] = (meta,apk)
-            for path in (apk,index):
+            for path in (apk,index,notes):
                 result[path.relative_to(root).as_posix()] = path
             if tag in OLD_LINKS:
                 result[name] = apk
         require(OLD_LINKS.keys() <= archived.keys(), "Missing historical downloads")
+        history = regular(root / "CHANGELOG.md")
+        require(history.read_bytes() == changelog(meta for meta, _ in archived.values()),
+                "CHANGELOG.md differs from archived releases")
+        result[history.name] = history
     else:
         for name in OLD_LINKS.values():
             result[name] = regular(root/name)

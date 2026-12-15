@@ -15,6 +15,7 @@ class Site(unittest.TestCase):
         for channel in ALIASES:
             shutil.copyfile(ROOT/(channel+".json"),self.root/(channel+".json"))
         shutil.copytree(ROOT/"releases",self.root/"releases")
+        shutil.copyfile(ROOT/"CHANGELOG.md", self.root/"CHANGELOG.md")
 
     def test_links_and_allowlist(self):
         (self.root/"secret.txt").write_text("private")
@@ -30,6 +31,40 @@ class Site(unittest.TestCase):
             self.assertEqual((self.output/name).read_bytes(),(self.root/"releases"/tag/name).read_bytes())
         with self.assertRaises(ValueError):
             build(self.root,self.output)
+
+    def test_published_history_matches_all_summaries_and_preserves_legacy_links(self):
+        (self.root/"release-notes").mkdir()
+        (self.root/"release-notes"/"internal.md").write_text("private")
+        build(self.root,self.output)
+        self.assertFalse((self.output/"release-notes").exists())
+        history=(self.output/"CHANGELOG.md").read_text()
+        self.assertEqual(history, (self.root/"CHANGELOG.md").read_text())
+        self.assertLess(history.index("[v3.18]"),history.index("[v3.17]"))
+        self.assertLess(history.index("[v3.16]"),history.index("[v3.16-beta.1]"))
+        for index in (self.output/"releases").glob("*/manifest.json"):
+            meta=json.loads(index.read_bytes())
+            text=index.with_name("release.md")
+            self.assertEqual(text.read_bytes(),(meta["summary"]+"\n").encode())
+            self.assertEqual(history.count(f"[{meta['tag']}]({text.relative_to(self.output)})"),1)
+            self.assertIn(meta["summary"],history)
+
+    def test_reject_missing_or_modified_archive_text_and_symlinks(self):
+        for file in (self.root/"releases/v3.18/release.md", self.root/"CHANGELOG.md"):
+            original=file.read_bytes()
+            for data in (b"",original+b"unapproved"):
+                file.write_bytes(data)
+                with self.assertRaises(ValueError):
+                    exports(self.root)
+            file.unlink()
+            with self.assertRaises(ValueError):
+                exports(self.root)
+            target=self.root/"link-target"
+            target.write_bytes(original)
+            file.symlink_to(target)
+            with self.assertRaises(ValueError):
+                exports(self.root)
+            file.unlink()
+            file.write_bytes(original)
 
     def test_reject_missing_player_text(self):
         for path in [self.root/"stable.json", self.root/"releases/v3.18/manifest.json"]:
