@@ -31,6 +31,16 @@ class Site(unittest.TestCase):
         with self.assertRaises(ValueError):
             build(self.root,self.output)
 
+    def test_reject_missing_player_text(self):
+        for path in [self.root/"stable.json", self.root/"releases/v3.18/manifest.json"]:
+            original=path.read_bytes()
+            obj=json.loads(original)
+            for summary in ["", "  \n "]:
+                path.write_text(json.dumps(dict(obj,summary=summary)))
+                with self.assertRaisesRegex(ValueError,"Invalid summary"):
+                    exports(self.root)
+            path.write_bytes(original)
+
     def test_reject_stale_index_and_modified_apk(self):
         index=self.root/"stable.json"
         current=index.read_bytes()

@@ -35,7 +35,8 @@ def metadata(path):
     require(isinstance(tag,str) and re.fullmatch(r"v[0-9]+(?:\.[0-9]+){1,2}(?:-beta\.[0-9]+)?",tag)
             and obj["version"] == tag[1:] and obj["channel"] == ("beta" if "-beta." in tag else "stable")
             and type(obj["versionCode"]) is int and obj["versionCode"] > 0, f"Invalid version: {path}")
-    require(isinstance(obj["summary"],str) and len(obj["summary"].encode("utf-16-le")) <= 3000,
+    require(isinstance(obj["summary"],str) and obj["summary"].strip()
+            and len(obj["summary"].encode("utf-16-le")) <= 3000,
             f"Invalid summary: {path}")
     return obj
 
