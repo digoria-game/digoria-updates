@@ -1,0 +1,9 @@
+{
+  "version": "3.16.1-beta.1",
+  "versionCode": 452,
+  "tag": "v3.16.1-beta.1",
+  "channel": "beta",
+  "summary": "• «Глубина» теперь называется Digoria. После обновления ищите игру на телефоне под новым именем. Ваш прогресс сохранится.",
+  "apkUrl": "https://digoria-game.github.io/digoria-updates/releases/v3.16.1-beta.1/Digoria-3.16.1-beta.1.apk",
+  "sha256": "ba41a292c987c5cd54b6dfbfd40706896348ef7acc26295238a6f7bafc46fc5f"
+}

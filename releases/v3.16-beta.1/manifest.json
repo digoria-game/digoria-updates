@@ -1,0 +1,9 @@
+{
+  "version": "3.16-beta.1",
+  "versionCode": 451,
+  "tag": "v3.16-beta.1",
+  "channel": "beta",
+  "summary": "В бете появилась кнопка «Отчёт». Опишите проблему, выберите подтип и скопируйте текст или откройте GitHub. Игра проверяет обновления при запуске.",
+  "apkUrl": "https://digoria-game.github.io/digoria-updates/releases/v3.16-beta.1/Glubina-3.16-beta.1.apk",
+  "sha256": "8445ea548e1f0ec26ea594058f3b31d1d0034fe6aa6c69840198f4e38c323ec4"
+}
