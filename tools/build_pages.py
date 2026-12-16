@@ -163,6 +163,16 @@ def exports(root):
         result[channel+".json"] = root/(channel+".json")
         for name in names:
             result[name] = apk
+    routing = root / "digoria-routing-v1.json"
+    if routing.exists() or routing.is_symlink():
+        data = regular(routing).read_bytes()
+        require(len(data)<=1024, "Routing policy too large")
+        policy = json.loads(data)
+        require(isinstance(policy,dict) and set(policy)=={"scope","mode","revision"}
+                and policy["scope"]=="digoria-routing-v1" and policy["mode"] in ("mine1","mine2","auto")
+                and type(policy["revision"]) is int and 0 < policy["revision"] <= 2147483647,
+                "Invalid routing policy")
+        result[routing.name] = routing
     directory = root / "digoria-servers-v1.json"
     if directory.exists():
         result[directory.name] = regular(directory)
