@@ -153,3 +153,15 @@ class Site(unittest.TestCase):
         page.unlink()
         with self.assertRaises(ValueError):
             exports(self.root)
+
+    def test_routing_is_optional_and_cannot_supply_a_new_server(self):
+        path = self.root/"digoria-routing-v1.json"
+        policy = dict(scope="digoria-routing-v1",revision=1,mode="mine2")
+        for mode in ("mine1","mine2","auto"):
+            path.write_text(json.dumps(dict(policy,mode=mode)))
+            self.assertEqual(exports(self.root)[0][path.name],path)
+        for override in (dict(mode="any"),dict(url="https://invalid.test"),dict(revision=True),
+                         dict(revision=0),dict(revision=2**31),dict(scope="other")):
+            path.write_text(json.dumps(dict(policy,**override)))
+            with self.assertRaises(ValueError):
+                exports(self.root)
