@@ -25,11 +25,15 @@ def regular(file):
     return file
 
 
+FIELDS = {"tag","version","versionCode","summary","channel","apkUrl","sha256"}
+POLICY = {"priority","minimumVersionCode","notifyVersionCode","history"}
+
+
 def metadata(path):
     raw = regular(path).read_bytes()
     require(len(raw) <= 32768, f"Manifest too large: {path}")
     obj = json.loads(raw)
-    require(isinstance(obj,dict) and set(obj) == {"tag","version","versionCode","summary","channel","apkUrl","sha256"},
+    require(isinstance(obj,dict) and set(obj) in (FIELDS, FIELDS | POLICY),
             f"Unexpected manifest keys: {path}")
     tag = obj["tag"]
     require(isinstance(tag,str) and re.fullmatch(r"v[0-9]+(?:\.[0-9]+){1,2}(?:-beta\.[0-9]+)?",tag)
@@ -38,7 +42,49 @@ def metadata(path):
     require(isinstance(obj["summary"],str) and obj["summary"].strip()
             and len(obj["summary"].encode("utf-16-le")) <= 3000,
             f"Invalid summary: {path}")
+    if tag not in OLD_LINKS:
+        code = obj["versionCode"]
+        require(set(obj) == FIELDS | POLICY and obj["priority"] in ("normal","important","critical"),
+                f"Missing or invalid priority: {tag}")
+        for field, mode in (("minimumVersionCode","important"),("notifyVersionCode","critical")):
+            threshold = obj[field]
+            require(type(threshold) is int and 0 <= threshold <= code
+                    and (threshold == code) == (obj["priority"] == mode), f"Invalid {field}: {tag}")
+    else:
+        require(set(obj) == FIELDS, f"Unexpected changes to legacy manifest: {tag}")
     return obj
+
+
+def export_history(root, archived, result):
+    """Only serve pages matching the last three public summaries at each release."""
+    for channel in ALIASES:
+        records = sorted((m for m,_ in archived.values() if m["channel"] == channel),
+                         key=lambda m: m["versionCode"])
+        ranges, recent = [], []
+        for i, current in enumerate(records):
+            if current["tag"] in OLD_LINKS:
+                continue
+            require(i > 0, "Missing baseline")
+            old = records[i-1]
+            code = old["versionCode"]
+            if ranges and ranges[-1][1] == code-1:
+                ranges[-1][1] = code
+            else:
+                ranges.append([code, code])
+            recent = [{k:old[k] for k in ("version","versionCode","summary")}, *recent[:2]]
+            for field, mode in (("minimumVersionCode","important"),("notifyVersionCode","critical")):
+                expected = current["versionCode"] if current["priority"] == mode else old.get(field,0)
+                require(current[field] == expected, f"Inconsistent {field}")
+            expected = {"ranges":ranges, "recent":recent}
+            require(json.dumps(current["history"], sort_keys=True) == json.dumps(expected, sort_keys=True),
+                    "Invalid release history")
+            page = f"notes/{channel}-{code}.json"
+            path = regular(root/page)
+            require(not path.parent.is_symlink() and path.stat().st_size <= 32768,
+                    "Invalid notes path or size")
+            require(json.dumps(json.loads(path.read_bytes()), sort_keys=True) == json.dumps(recent, sort_keys=True),
+                    "Unexpected release notes")
+            result[page] = path
 
 
 def verify(file, obj):
@@ -90,6 +136,7 @@ def exports(root):
             if tag in OLD_LINKS:
                 result[name] = apk
         require(OLD_LINKS.keys() <= archived.keys(), "Missing historical downloads")
+        export_history(root, archived, result)
         history = regular(root / "CHANGELOG.md")
         require(history.read_bytes() == changelog(meta for meta, _ in archived.values()),
                 "CHANGELOG.md differs from archived releases")
